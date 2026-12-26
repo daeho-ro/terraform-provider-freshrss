@@ -1,0 +1,14 @@
+/terraform-provider-freshrss
+/.bin/
+/crash.log
+.terraform/
+.tofu/
+*.tfstate
+*.tfstate.*
+*.tfplan
+*.tfvars
+*.tfvars.json
+.env
+
+/go.work
+/go.work.sum
