@@ -7,8 +7,9 @@ The provider uses the [FreshRSS Go SDK](https://github.com/daeho-ro/freshrss-go-
 
 ## Install v0.1.0
 
-Install the provider from the [Terraform Registry](https://registry.terraform.io/providers/daeho-ro/freshrss/latest).
-Save the following configuration as `main.tf` in a new directory. The full source address works with both Terraform and OpenTofu.
+Save the following configuration as `main.tf` in a new directory. The explicit [Terraform Registry](https://registry.terraform.io/providers/daeho-ro/freshrss/latest) address works with both Terraform and OpenTofu.
+
+For new projects, the short address `daeho-ro/freshrss` selects each CLI's default registry. Check that the requested version is indexed in the [OpenTofu Registry](https://search.opentofu.org/provider/daeho-ro/freshrss/latest) before using the short address with OpenTofu. Keep the existing hostname in projects that already have state.
 
 ```hcl
 terraform {
