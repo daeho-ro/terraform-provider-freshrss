@@ -1,10 +1,12 @@
-# Manual releases
+# Releasing the provider
 
-CI tests changes to `main` and pull requests. Maintainers build and publish releases manually on GitHub. Pushing a tag does not upload packages or publish to a registry.
+A new stable tag on a commit reachable from `main` starts the [Provider release workflow](.github/workflows/release.yml). The workflow tests Terraform and OpenTofu, builds the packages, signs the checksums, and publishes a GitHub release. The [Terraform Registry](https://registry.terraform.io/providers/daeho-ro/freshrss) imports the release through its GitHub webhook.
 
-## Check the build
+## Preview a release
 
-Install Go 1.25 or later, Bash, jq, zip, unzip, and either sha256sum or shasum. Confirm the SDK version in [go.mod](go.mod), run the [acceptance tests](README.md#development), and verify that the generated [reference](docs/index.md) is up to date.
+Run **Actions → Provider release → Run workflow** on `main` and enter a version such as `v0.1.0`. A manual run tests and packages the provider without creating a tag, accessing signing secrets, or publishing a release. The unsigned build artifact is available for three days.
+
+For a local preview, install Go 1.25 or later, Bash, jq, zip, unzip, and either sha256sum or shasum.
 
 ```sh
 go generate ./...
@@ -12,17 +14,7 @@ git diff --exit-code -- docs
 bash scripts/release.sh --dry-run v0.1.0
 ```
 
-Use the version you intend to release. The preview writes an archive for the current platform to a temporary directory. Use `--dry-run-all` to preview all supported builds.
-
-## Package a version
-
-Run the packaging script in a clean checkout of the commit you intend to tag.
-
-```sh
-bash scripts/release.sh v0.1.0
-```
-
-The script verifies the pinned SDK, runs tests and static checks, builds the binaries, and checks the contents and SHA-256 digests of the release packages. It requires a fresh `.bin/release` directory and stops if one already exists.
+Use `--dry-run-all` to preview all supported builds in a temporary directory. To run the full packaging checks locally, run `bash scripts/release.sh v0.1.0` from a clean checkout without an existing `.bin/release` directory. The script requires a released SDK version in [go.mod](go.mod) and produces unsigned files in `.bin/release`.
 
 | Operating system | Architectures |
 | --- | --- |
@@ -31,13 +23,30 @@ The script verifies the pinned SDK, runs tests and static checks, builds the bin
 | Windows | amd64, arm64 |
 | FreeBSD | amd64 |
 
-Each ZIP contains the versioned provider executable and the MIT license. The release directory also contains the protocol 6 manifest and an unsigned checksum file.
+## Publish
 
-## Publish on GitHub
+1. Confirm the intended commit is on `main` and has passed [CI](.github/workflows/ci.yml).
+2. Create and push a new annotated tag using the format `vMAJOR.MINOR.PATCH`. Replace the example version with the next unused version.
 
-1. Confirm that the commit passed CI and that the tag is unused.
-2. Create an annotated `vMAJOR.MINOR.PATCH` tag on that commit and push the tag.
-3. Create a draft GitHub release for the tag. Attach all eight ZIPs, the manifest, and the checksum file from `.bin/release/`.
-4. Verify the asset names and checksums, add release notes, and publish the draft.
+   ```sh
+   git tag -a v0.1.1 -m "Release v0.1.1"
+   git push origin refs/tags/v0.1.1
+   ```
 
-Publish a new version for corrections. Leave released tags and assets unchanged.
+3. Check the GitHub release for eight ZIPs, the protocol 6 manifest, `SHA256SUMS`, and its detached binary `.sig` signature. Each ZIP contains a versioned executable and the MIT license.
+4. After indexing completes, use the [installation example](README.md#install-v010) in a new directory with the new version. Check the signing key ID printed by `terraform init` and run `terraform validate`.
+
+The workflow ignores tag deletions and force pushes. The packaging script rejects prereleases, leading zeros, and `v0.0.0`. If the upload fails, check for a partial draft before retrying. Never replace a published release or move a released tag. Publish a new version for corrections.
+
+## Signing configuration
+
+Restrict the GitHub `release` environment to version tags, and limit tag creation to trusted maintainers. Configure these environment secrets:
+
+| Secret | Value |
+| --- | --- |
+| `GPG_PRIVATE_KEY_B64` | Single-line Base64 of the passphrase-protected GPG private key export |
+| `GPG_PASSPHRASE` | Passphrase for the signing key |
+
+Only the publish job uses this environment. It downloads the build artifact by ID on a fresh runner, recomputes the nine checksums, signs them with the pinned key, and verifies the signature before uploading. The job checks that the tag still points to the packaged commit.
+
+To rotate keys, register the new public key with the Terraform Registry, update the environment secrets and `SIGNING_FINGERPRINT` in the workflow, and verify the next release. Keep previous public keys available to verify earlier versions.

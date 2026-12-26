@@ -7,10 +7,8 @@ The provider uses the [FreshRSS Go SDK](https://github.com/daeho-ro/freshrss-go-
 
 ## Install v0.1.0
 
-This release is available on GitHub. Use a local filesystem mirror to install it.
-Download the ZIP for your platform and the `SHA256SUMS` file from the [release page](https://github.com/daeho-ro/terraform-provider-freshrss/releases/tag/v0.1.0).
-
-In a new directory, save this configuration as `main.tf`.
+Install the provider from the [Terraform Registry](https://registry.terraform.io/providers/daeho-ro/freshrss/latest).
+Save the following configuration as `main.tf` in a new directory. The full source address works with both Terraform and OpenTofu.
 
 ```hcl
 terraform {
@@ -34,26 +32,14 @@ resource "freshrss_subscription" "releases" {
 }
 ```
 
-Place both downloads in the same directory as `main.tf`. The following example uses macOS on Apple Silicon. Replace `darwin_arm64` with your platform and keep the ZIP intact.
+Initialize the project and validate the configuration. For OpenTofu, use `tofu` in place of `terraform`.
 
 ```sh
-zip=terraform-provider-freshrss_0.1.0_darwin_arm64.zip
-sums=terraform-provider-freshrss_0.1.0_SHA256SUMS
-grep -F "  $zip" "$sums" | shasum -a 256 -c -
-```
-
-After the checksum reports `OK`, install the package. For OpenTofu, use `tofu` in place of `terraform`.
-
-```sh
-mirror="$PWD/mirror"
-mkdir -p "$mirror/registry.terraform.io/daeho-ro/freshrss"
-cp "$zip" "$mirror/registry.terraform.io/daeho-ro/freshrss/"
-terraform init -plugin-dir="$mirror"
+terraform init
 terraform validate
 ```
 
-The CLI reports the local package as `unauthenticated` because the checksums are unsigned.
-For projects with other providers, configure a [filesystem mirror](https://developer.hashicorp.com/terraform/cli/config/config-file#provider-installation) scoped to this provider.
+The CLI verifies the signed checksums during installation. The signing key for v0.1.0 is `E065699C59135F37BEC0B83183332B3F714C5E3F`.
 
 ## Connect to FreshRSS
 
@@ -101,4 +87,4 @@ TF_BIN=terraform bash "$sdk/scripts/with-freshrss.sh" 1.31.1 scripts/acceptance.
 TF_BIN=tofu bash "$sdk/scripts/with-freshrss.sh" 1.31.1 scripts/acceptance.sh
 ```
 
-See [Generating provider documentation](CODEGEN.md) and [Manual releases](RELEASE.md).
+See [Generating provider documentation](CODEGEN.md) and [Releasing the provider](RELEASE.md).

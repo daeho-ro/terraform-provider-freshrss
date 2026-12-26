@@ -1,0 +1,121 @@
+name: Provider release
+
+on:
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+  workflow_dispatch:
+    inputs:
+      preview_tag:
+        description: 'Version to build without signing or publishing (e.g. v0.1.0)'
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: provider-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  checks:
+    if: github.event_name == 'workflow_dispatch' || (github.event.created && !github.event.deleted && !github.event.forced)
+    uses: ./.github/workflows/ci.yml
+
+  build:
+    needs: checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      artifact: ${{ steps.upload.outputs.artifact-id }}
+      commit: ${{ steps.source.outputs.commit }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check the release commit
+        id: source
+        run: |
+          git merge-base --is-ancestor HEAD origin/main
+          echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Package all platforms
+        env:
+          TAG: ${{ inputs.preview_tag || github.ref_name }}
+        run: |
+          bash scripts/release.sh "$TAG"
+          mv .bin/release packages
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        id: upload
+        with:
+          name: provider-${{ github.run_id }}-${{ github.run_attempt }}
+          path: packages/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 3
+
+  publish:
+    if: github.event_name == 'push' && github.ref_type == 'tag' && github.event.created && !github.event.deleted && !github.event.forced
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: release
+    permissions:
+      contents: write
+    env:
+      SIGNING_FINGERPRINT: E065699C59135F37BEC0B83183332B3F714C5E3F
+    steps:
+      # This runner never checks out the repository or executes the provider.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.build.outputs.artifact }}
+          merge-multiple: true
+          path: packages
+      - name: Recompute the exact set of release checksums
+        working-directory: packages
+        run: |
+          set -euo pipefail
+          prefix="terraform-provider-freshrss_${GITHUB_REF_NAME#v}"
+          assets=("${prefix}"_{darwin_amd64,darwin_arm64,freebsd_amd64,linux_amd64,linux_arm,linux_arm64,windows_amd64,windows_arm64}.zip "${prefix}_manifest.json")
+          sha256sum "${assets[@]}" | cmp - "${prefix}_SHA256SUMS"
+          printf '%s\n' "${assets[@]}" "${prefix}_SHA256SUMS" "${prefix}_SHA256SUMS.sig" > "$RUNNER_TEMP/release-files"
+      - name: Sign and verify the checksums
+        working-directory: packages
+        env:
+          GPG_PRIVATE_KEY_B64: ${{ secrets.GPG_PRIVATE_KEY_B64 }}
+          GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          : "${GPG_PRIVATE_KEY_B64:?Missing signing key}" "${GPG_PASSPHRASE:?Missing passphrase}"
+          GNUPGHOME=$(mktemp -d)
+          export GNUPGHOME
+          trap 'gpgconf --kill gpg-agent || true; rm -rf -- "$GNUPGHOME"' EXIT
+          sums="terraform-provider-freshrss_${GITHUB_REF_NAME#v}_SHA256SUMS"
+          printf '%s' "$GPG_PRIVATE_KEY_B64" | base64 --decode | gpg --batch --quiet --import
+          unset GPG_PRIVATE_KEY_B64
+          printf '%s\n' "$GPG_PASSPHRASE" | gpg --batch --pinentry-mode loopback --passphrase-fd 0 \
+            --local-user "${SIGNING_FINGERPRINT}!" --digest-algo SHA256 --detach-sign "$sums"
+          unset GPG_PASSPHRASE
+          gpg --batch --status-fd 1 --verify "$sums.sig" "$sums" | grep -F "[GNUPG:] VALIDSIG $SIGNING_FINGERPRINT "
+      - name: Publish a new GitHub release
+        working-directory: packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUILD_COMMIT: ${{ needs.build.outputs.commit }}
+        run: |
+          set -euo pipefail
+          tag=$GITHUB_REF_NAME
+          [[ $(gh api "repos/$GITHUB_REPOSITORY/commits/refs/tags/$tag" --jq .sha) == "$BUILD_COMMIT" ]]
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release $tag already exists. Refusing to replace it." >&2
+            exit 1
+          fi
+          mapfile -t assets < "$RUNNER_TEMP/release-files"
+          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "$tag" --generate-notes \
+            --notes "Install from the [Terraform Registry](https://registry.terraform.io/providers/daeho-ro/freshrss/${tag#v}). Signing key: $SIGNING_FINGERPRINT" \
+            "${assets[@]}"
