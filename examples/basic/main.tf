@@ -18,17 +18,18 @@ resource "freshrss_subscription" "releases" {
   category = freshrss_category.tech.name
 }
 
-resource "freshrss_label" "curated" {
-  name = "Curated"
+resource "freshrss_label" "releases" {
+  name = "Releases"
 }
 
-# 이미 있는 구독이나 라벨은 아래 import 블록으로 Terraform 상태에 가져올 수 있습니다.
+# To import an existing subscription or label, uncomment the corresponding
+# block and use the feed ID or exact label name from your account.
 # import {
 #   to = freshrss_subscription.releases
 #   id = "feed/2"
 # }
 #
 # import {
-#   to = freshrss_label.curated
-#   id = "Curated"
+#   to = freshrss_label.releases
+#   id = "Releases"
 # }

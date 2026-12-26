@@ -40,7 +40,7 @@ type namesModel struct {
 func NewCategoriesDataSource() datasource.DataSource {
 	return &namesDataSource{
 		suffix:      "_categories",
-		description: "FreshRSS 구독 카테고리의 이름 목록을 조회합니다.",
+		description: "Lists the names of the user's subscription categories in FreshRSS.",
 		list:        (*freshrss.Client).ListCategories,
 	}
 }
@@ -48,7 +48,7 @@ func NewCategoriesDataSource() datasource.DataSource {
 func NewLabelsDataSource() datasource.DataSource {
 	return &namesDataSource{
 		suffix:      "_labels",
-		description: "FreshRSS 사용자 라벨의 이름 목록을 조회합니다.",
+		description: "Lists the names of the user's article labels in FreshRSS.",
 		list:        (*freshrss.Client).ListLabels,
 	}
 }
@@ -64,7 +64,7 @@ func (d *namesDataSource) Schema(_ context.Context, _ datasource.SchemaRequest, 
 			"names": schema.ListAttribute{
 				Computed:    true,
 				ElementType: types.StringType,
-				Description: "사전순으로 정렬한 이름 목록입니다.",
+				Description: "Names in lexicographic order.",
 			},
 		},
 	}
@@ -110,19 +110,19 @@ func (d *subscriptionsDataSource) Metadata(_ context.Context, req datasource.Met
 
 func (d *subscriptionsDataSource) Schema(_ context.Context, _ datasource.SchemaRequest, resp *datasource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Google Reader API로 조회할 수 있는 FreshRSS 구독 목록을 가져옵니다.",
+		Description: "Lists the FreshRSS subscriptions visible through the Google Reader API.",
 		Attributes: map[string]schema.Attribute{
 			"subscriptions": schema.ListNestedAttribute{
 				Computed:    true,
-				Description: "스트림 ID를 기준으로 사전순으로 정렬한 구독 목록입니다. FreshRSS에서 숨긴 구독은 제외됩니다.",
+				Description: "Subscriptions sorted lexicographically by stream ID. FreshRSS omits hidden feeds.",
 				NestedObject: schema.NestedAttributeObject{
 					Attributes: map[string]schema.Attribute{
-						"id":       schema.StringAttribute{Computed: true, Description: "`feed/42`와 같은 FreshRSS 스트림 ID입니다."},
-						"url":      schema.StringAttribute{Computed: true, Description: "FreshRSS에 저장된 피드 URL입니다."},
-						"title":    schema.StringAttribute{Computed: true, Description: "현재 구독 제목입니다."},
-						"html_url": schema.StringAttribute{Computed: true, Description: "피드가 연결된 웹사이트의 URL입니다."},
-						"priority": schema.StringAttribute{Computed: true, Description: "FreshRSS가 반환하는 피드 우선순위입니다. 이전 버전에서는 이 값이 없을 수 있습니다."},
-						"category": schema.StringAttribute{Computed: true, Description: "현재 피드가 속한 FreshRSS 카테고리의 이름입니다."},
+						"id":       schema.StringAttribute{Computed: true, Description: "The stream ID, such as `feed/42`."},
+						"url":      schema.StringAttribute{Computed: true, Description: "The feed URL stored in FreshRSS."},
+						"title":    schema.StringAttribute{Computed: true, Description: "The current subscription title."},
+						"html_url": schema.StringAttribute{Computed: true, Description: "The website URL associated with the feed."},
+						"priority": schema.StringAttribute{Computed: true, Description: "The feed priority reported by FreshRSS. Older versions may omit this value."},
+						"category": schema.StringAttribute{Computed: true, Description: "The name of the category that contains the feed."},
 					},
 				},
 			},

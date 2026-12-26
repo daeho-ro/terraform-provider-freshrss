@@ -44,7 +44,7 @@ for resource in resources:
             with open("feed-id", "w") as f:
                 f.write(a["id"])
 PY
-sed -e 's/"Tech"/"Programming"/' -e 's/"Curated"/"Highlights"/' -e 's/"Feed & Highlights"/"New title"/' main.tf > updated
+sed -e 's/"Tech"/"Programming"/' -e 's/"Releases"/"Highlights"/' -e 's/"Feed & Highlights"/"New title"/' main.tf > updated
 mv updated main.tf
 tf apply -auto-approve -input=false
 tf plan -detailed-exitcode -input=false
@@ -54,8 +54,14 @@ tf import -input=false freshrss_label.topic Highlights
 tf import -input=false freshrss_subscription.feed "$(cat feed-id)"
 tf plan -detailed-exitcode -input=false
 tf destroy -auto-approve -input=false
-# 실제 예제에 있는 한글 라벨과 반복 적용 결과도 확인합니다.
-cp "$root/examples/curation/main.tf" main.tf
+
+# Test the for_each example and a Unicode label in the same disposable account.
+cp "$root/examples/labels/main.tf" main.tf
+cat > unicode.tf <<'HCL'
+resource "freshrss_label" "unicode" {
+  name = "\uD14C\uC2A4\uD2B8"
+}
+HCL
 tf apply -auto-approve -input=false
 tf plan -detailed-exitcode -input=false
 tf destroy -auto-approve -input=false

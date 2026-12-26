@@ -32,12 +32,12 @@ func (d *singleNameSource) Metadata(_ context.Context, req datasource.MetadataRe
 	resp.TypeName = req.ProviderTypeName + "_" + d.kind
 }
 func (d *singleNameSource) Schema(_ context.Context, _ datasource.SchemaRequest, resp *datasource.SchemaResponse) {
-	kindName := map[string]string{"category": "카테고리", "label": "라벨"}[d.kind]
+	kindName := d.kind
 	resp.Schema = schema.Schema{
-		Description: "정확한 이름으로 FreshRSS " + kindName + " 정보를 조회합니다.",
+		Description: "Looks up a FreshRSS " + kindName + " by its exact name.",
 		Attributes: map[string]schema.Attribute{
-			"name": schema.StringAttribute{Required: true, Description: "FreshRSS에 등록된 정확한 " + kindName + " 이름입니다.", Validators: []validator.String{freshRSSNameValidator{}}},
-			"id":   schema.StringAttribute{Computed: true, Description: "해당 " + kindName + "의 Google Reader 스트림 ID입니다."},
+			"name": schema.StringAttribute{Required: true, Description: "The exact name of the " + kindName + " in FreshRSS.", Validators: []validator.String{freshRSSNameValidator{}}},
+			"id":   schema.StringAttribute{Computed: true, Description: "The Google Reader stream ID for the " + kindName + "."},
 		},
 	}
 }
@@ -71,14 +71,14 @@ func (*singleSubscriptionSource) Metadata(_ context.Context, req datasource.Meta
 }
 func (*singleSubscriptionSource) Schema(_ context.Context, _ datasource.SchemaRequest, resp *datasource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "숨김 처리하지 않은 FreshRSS 구독 하나를 조회합니다. `id`와 `url` 중 하나만 지정하세요.",
+		Description: "Looks up a visible FreshRSS subscription. Specify exactly one of `id` or `url`.",
 		Attributes: map[string]schema.Attribute{
-			"id":       schema.StringAttribute{Optional: true, Computed: true, Description: "`feed/42`와 같은 스트림 ID입니다."},
-			"url":      schema.StringAttribute{Optional: true, Computed: true, Description: "FreshRSS에 저장된 피드 URL을 정확히 입력하세요.", Validators: []validator.String{feedURLValidator{}}},
-			"title":    schema.StringAttribute{Computed: true, Description: "현재 구독 제목입니다."},
-			"html_url": schema.StringAttribute{Computed: true, Description: "피드가 연결된 웹사이트의 URL입니다."},
-			"priority": schema.StringAttribute{Computed: true, Description: "FreshRSS가 반환하는 피드 우선순위입니다. 이전 버전에서는 이 값이 없을 수 있습니다."},
-			"category": schema.StringAttribute{Computed: true, Description: "피드가 속한 카테고리의 이름입니다."},
+			"id":       schema.StringAttribute{Optional: true, Computed: true, Description: "The stream ID, such as `feed/42`."},
+			"url":      schema.StringAttribute{Optional: true, Computed: true, Description: "The exact feed URL stored in FreshRSS.", Validators: []validator.String{feedURLValidator{}}},
+			"title":    schema.StringAttribute{Computed: true, Description: "The current subscription title."},
+			"html_url": schema.StringAttribute{Computed: true, Description: "The website URL associated with the feed."},
+			"priority": schema.StringAttribute{Computed: true, Description: "The feed priority reported by FreshRSS. Older versions may omit this value."},
+			"category": schema.StringAttribute{Computed: true, Description: "The name of the category that contains the feed."},
 		},
 	}
 }

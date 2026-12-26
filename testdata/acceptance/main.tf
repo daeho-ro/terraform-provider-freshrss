@@ -19,7 +19,7 @@ resource "freshrss_subscription" "feed" {
 }
 
 resource "freshrss_label" "topic" {
-  name = "Curated"
+  name = "Releases"
 }
 
 data "freshrss_label" "topic" {

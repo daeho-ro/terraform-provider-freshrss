@@ -46,32 +46,32 @@ func (r *subscriptionResource) Metadata(_ context.Context, req resource.Metadata
 
 func (r *subscriptionResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Google Reader API로 FreshRSS 구독 하나를 관리합니다.",
+		Description: "Manages a FreshRSS feed subscription through the Google Reader API.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:    true,
-				Description: "`feed/<id>` 형식의 FreshRSS 구독 ID입니다.",
+				Description: "The FreshRSS subscription ID in `feed/<id>` format.",
 			},
 			"url": schema.StringAttribute{
 				Required:      true,
-				Description:   "구독할 피드의 HTTP(S) URL입니다. URL을 변경하면 기존 구독을 해지하고 새로 구독합니다.",
+				Description:   "The HTTP or HTTPS URL of the feed. Changing this URL replaces the subscription.",
 				Validators:    []validator.String{feedURLValidator{}},
 				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
 			},
 			"resolved_url": schema.StringAttribute{
 				Computed:    true,
-				Description: "구독을 추가하거나 상태를 새로 고칠 때 FreshRSS가 반환하는 피드 URL입니다.",
+				Description: "The feed URL returned by FreshRSS when Terraform creates or refreshes the subscription.",
 			},
 			"title": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "구독 제목입니다. 생략하면 FreshRSS에서 정한 제목을 사용합니다.",
+				Description: "The subscription title. If omitted, Terraform uses the title from FreshRSS.",
 				Validators:  []validator.String{freshRSSNameValidator{}},
 			},
 			"category": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "피드를 넣을 카테고리 이름입니다. 해당 카테고리가 없으면 FreshRSS가 피드를 배정하면서 생성할 수 있습니다. 기존 피드를 기본 카테고리로 되돌리려면 `Uncategorized`를 지정하세요.",
+				Description: "The category name. FreshRSS can create a missing category when assigning the feed. Set this to `Uncategorized` to move a feed back to the default category.",
 				Validators:  []validator.String{freshRSSNameValidator{}},
 			},
 		},
@@ -255,7 +255,7 @@ func subscriptionState(prior subscriptionModel, current freshrss.Subscription) s
 type feedURLValidator struct{}
 
 func (feedURLValidator) Description(context.Context) string {
-	return "인증 정보와 프래그먼트(# 이하 부분)가 없는 유효한 HTTP(S) 피드 URL을 입력하세요."
+	return "Enter an HTTP or HTTPS feed URL without embedded credentials or a URL fragment."
 }
 
 func (v feedURLValidator) MarkdownDescription(ctx context.Context) string {

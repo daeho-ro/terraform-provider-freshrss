@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Package unsigned Terraform Registry assets. Only the tag workflow signs and publishes them.
+# Build local release archives and SHA-256 checksums. This script does not publish anything.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 export LC_ALL=C TZ=UTC CGO_ENABLED=0

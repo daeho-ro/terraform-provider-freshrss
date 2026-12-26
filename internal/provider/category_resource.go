@@ -37,18 +37,18 @@ func (r *categoryResource) Metadata(_ context.Context, req resource.MetadataRequ
 
 func (r *categoryResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "이름으로 FreshRSS 구독 카테고리 하나를 관리합니다.",
+		Description: "Manages a FreshRSS subscription category by name.",
 		Attributes: map[string]schema.Attribute{
 			"name": schema.StringAttribute{
 				Required:    true,
-				Description: "FreshRSS 카테고리의 정확한 이름입니다. 기존 카테고리를 가져올 때도 이 이름을 사용합니다.",
+				Description: "The exact category name in FreshRSS. Use this name to import an existing category.",
 				Validators:  []validator.String{freshRSSNameValidator{}},
 			},
 			"move_feeds_to_default_on_delete": schema.BoolAttribute{
 				Optional:    true,
 				Computed:    true,
 				Default:     booldefault.StaticBool(false),
-				Description: "`true`로 설정하면 카테고리를 삭제할 때 소속 구독을 기본 카테고리(`Uncategorized`)로 옮깁니다. 기본값은 `false`이며, 이때는 빈 카테고리만 삭제할 수 있습니다.",
+				Description: "Set to `true` to move subscriptions to the default category (`Uncategorized`) before deleting this category. The default is `false`, which allows deletion only when the category is empty.",
 			},
 		},
 	}

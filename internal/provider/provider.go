@@ -30,12 +30,12 @@ type providerModel struct {
 
 func readerClient(data any, diagnostics *diag.Diagnostics) *freshrss.Client {
 	if data == nil {
-		// 스키마를 검증할 때는 프로바이더가 아직 설정되지 않을 수 있습니다.
+		// The provider may still be unconfigured during schema validation.
 		return nil
 	}
 	client, ok := data.(*freshrss.Client)
 	if !ok || client == nil {
-		diagnostics.AddError("FreshRSS 클라이언트 설정 오류", "프로바이더에서 유효한 FreshRSS 클라이언트를 전달받지 못했습니다.")
+		diagnostics.AddError("Invalid FreshRSS client", "The provider did not supply a valid FreshRSS client.")
 		return nil
 	}
 	return client
@@ -54,20 +54,20 @@ func (p *freshRSSProvider) Metadata(_ context.Context, _ provider.MetadataReques
 
 func (p *freshRSSProvider) Schema(_ context.Context, _ provider.SchemaRequest, resp *provider.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		MarkdownDescription: "FreshRSS의 Google Reader 호환 API로 사용자 계정의 구독, 카테고리, 라벨을 관리합니다.",
+		MarkdownDescription: "Manages subscriptions, categories, and article labels through the Google Reader API in FreshRSS.",
 		Attributes: map[string]schema.Attribute{
 			"url": schema.StringAttribute{
 				Optional:            true,
-				MarkdownDescription: "FreshRSS 인스턴스의 기본 URL입니다. 생략하면 `FRESHRSS_URL` 환경 변수 값을 사용합니다.",
+				MarkdownDescription: "The base URL of the FreshRSS instance, including any installation path. Defaults to the value of `FRESHRSS_URL`.",
 			},
 			"username": schema.StringAttribute{
 				Optional:            true,
-				MarkdownDescription: "FreshRSS 사용자 이름입니다. 생략하면 `FRESHRSS_USERNAME` 환경 변수 값을 사용합니다.",
+				MarkdownDescription: "The FreshRSS username. Defaults to the value of `FRESHRSS_USERNAME`.",
 			},
 			"api_password": schema.StringAttribute{
 				Optional:            true,
 				Sensitive:           true,
-				MarkdownDescription: "FreshRSS 사용자 프로필에서 설정한 API 비밀번호입니다. 생략하면 `FRESHRSS_API_PASSWORD` 환경 변수 값을 사용합니다.",
+				MarkdownDescription: "The API password set in the user's FreshRSS profile. Defaults to the value of `FRESHRSS_API_PASSWORD`.",
 			},
 		},
 	}
@@ -100,14 +100,14 @@ func configureClient(config providerModel) (*freshrss.Client, diag.Diagnostics) 
 		{"api_password", "FRESHRSS_API_PASSWORD", &config.APIPassword},
 	} {
 		if setting.value.IsUnknown() {
-			diagnostics.AddAttributeError(path.Root(setting.attribute), "FreshRSS 설정값을 확인할 수 없습니다", "프로바이더에 연결하기 전에 "+setting.attribute+" 값을 확정하세요.")
+			diagnostics.AddAttributeError(path.Root(setting.attribute), "Unknown FreshRSS setting", "The value of "+setting.attribute+" must be known before the provider connects.")
 			continue
 		}
 		if setting.value.IsNull() {
 			*setting.value = types.StringValue(os.Getenv(setting.env))
 		}
 		if setting.value.ValueString() == "" {
-			diagnostics.AddAttributeError(path.Root(setting.attribute), "FreshRSS 설정값이 필요합니다", setting.attribute+" 속성 또는 "+setting.env+" 환경 변수를 지정하세요.")
+			diagnostics.AddAttributeError(path.Root(setting.attribute), "Missing FreshRSS setting", "Set the "+setting.attribute+" attribute or the "+setting.env+" environment variable.")
 		}
 	}
 	if diagnostics.HasError() {
@@ -115,7 +115,7 @@ func configureClient(config providerModel) (*freshrss.Client, diag.Diagnostics) 
 	}
 	client, err := freshrss.NewClient(config.URL.ValueString(), config.Username.ValueString(), config.APIPassword.ValueString(), nil)
 	if err != nil {
-		diagnostics.AddError("FreshRSS 연결 설정이 올바르지 않습니다", err.Error())
+		diagnostics.AddError("Invalid FreshRSS connection settings", err.Error())
 		return nil, diagnostics
 	}
 	return client, diagnostics

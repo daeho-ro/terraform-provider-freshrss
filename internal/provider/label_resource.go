@@ -36,11 +36,11 @@ func (r *labelResource) Metadata(_ context.Context, req resource.MetadataRequest
 
 func (r *labelResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "이름으로 FreshRSS 사용자 라벨을 관리합니다. 라벨을 삭제하면 해당 라벨을 붙인 모든 글에서도 라벨이 사라집니다.",
+		Description: "Manages an article label in FreshRSS. Deleting a label removes it from every article that uses it.",
 		Attributes: map[string]schema.Attribute{
 			"name": schema.StringAttribute{
 				Required:    true,
-				Description: "FreshRSS 라벨의 정확한 이름입니다.",
+				Description: "The exact name of the label in FreshRSS.",
 				Validators:  []validator.String{freshRSSNameValidator{}},
 			},
 		},
@@ -124,7 +124,7 @@ func (r *labelResource) ImportState(ctx context.Context, req resource.ImportStat
 type freshRSSNameValidator struct{}
 
 func (freshRSSNameValidator) Description(context.Context) string {
-	return "FreshRSS 이름은 비워 둘 수 없으며 앞뒤에 공백을 넣을 수 없습니다. 특수 문자를 이스케이프한 후의 길이가 191바이트 이하여야 합니다."
+	return "Use a nonempty name without leading or trailing whitespace. The name must fit within 191 bytes after escaping special characters."
 }
 
 func (v freshRSSNameValidator) MarkdownDescription(ctx context.Context) string {
